@@ -1,0 +1,93 @@
+erDiagram
+  USER {
+    ObjectId _id
+    string Name
+    string Email  "unique"
+    string Password
+    date   CreatedAt
+    bool   isActive
+    string UserPicture
+  }
+
+  ROL {
+    ObjectId _id
+    string Name
+    string[] Permissions
+    date   CreatedAt
+  }
+
+  USERROL {
+    ObjectId _id
+    ObjectId UserId  "ref User"
+    ObjectId RolId   "ref Rol"
+    date     AssignedAt
+  }
+
+  SESSION {
+    ObjectId _id
+    string User          "string (no ref)"
+    string Token
+    string SignUpToken   "optional"
+    date   CreatedAt     "TTL 3600s"
+  }
+
+  LIBRARY {
+    ObjectId _id
+    string   Name        "default: 'My Library'"
+    ObjectId Owner       "ref User"
+    ObjectId[] Titles    "ref Title[]"
+    date   CreatedAt
+  }
+
+  TITLE {
+    ObjectId _id
+    string Name
+    string Type
+    string[] Genre
+    string Description
+    number Year
+    string Image
+    number Rating
+    ObjectId[] Comments   "ref Comment[]"
+    date   CreatedAt
+    string reactionCount  "map of reaction type → count"
+  }
+
+  COMMENT {
+    ObjectId _id
+    string Text
+    ObjectId User         "ref User"
+    ObjectId[] Reactions  "ref Reaction[]"
+    date   CreatedAt
+    string reactionCount  "map of reaction type → count"
+  }
+
+  REACTION {
+    ObjectId _id
+    string Type
+    string Content
+  }
+
+  REACTIONRELATION {
+    ObjectId _id
+    ObjectId User          "ref User"
+    ObjectId ReactionType  "ref Reaction"
+    string   TargetType    "enum: Title | Comment"
+    ObjectId TargetId      "ref polymorphic"
+    date     createdAt
+    date     updatedAt
+  }
+
+  %% Relaciones principales
+  USER     ||--o{ LIBRARY          : owns
+  LIBRARY  }o--o{ TITLE            : contains
+  USER     ||--o{ COMMENT          : writes
+  TITLE    ||--o{ COMMENT          : has
+  USER     ||--o{ USERROL          : assigned
+  ROL      ||--o{ USERROL          : granted
+  USER     ||--o{ SESSION          : sessions
+  REACTION ||--o{ REACTIONRELATION : used_as
+  USER     ||--o{ REACTIONRELATION : reacts
+  TITLE    ||--o{ REACTIONRELATION : "target when Title"
+  COMMENT  ||--o{ REACTIONRELATION : "target when Comment"
+
